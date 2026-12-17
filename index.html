@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Palo, Leyte Hazard &amp; Evacuation WebGIS</title>
+
+  <!-- Leaflet CSS CDN -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <meta name="description" content="Explore mapped flood and landslide susceptibility and historically reported evacuation facilities in Palo, Leyte." />
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+  <!-- Leaflet JS CDN -->
+  <script defer
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <!-- Custom Map Logic -->
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <!-- Semantic Header -->
+  <header class="app-header">
+    <div class="header-title">
+      <h1>Palo, Leyte Hazard &amp; Evacuation WebGIS</h1>
+    </div>
+    <div class="header-actions">
+      <button id="btn-locate" type="button" class="btn btn-primary" title="Compare straight-line distances to reported evacuation sites" disabled>
+        Find Nearby Evacuation Site
+      </button>
+      <button id="btn-reset" type="button" class="btn btn-secondary" title="Reset the map and filters">
+        Reset View
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace (Map + Sidebar Panel) -->
+  <main class="workspace">
+    <!-- Dedicated Map Container -->
+    <div id="map" role="region" aria-label="Interactive hazard and evacuation map of Palo, Leyte"></div>
+
+    <!-- Sidebar Information, Filters & Directory Panel -->
+    <aside class="sidebar" aria-label="Map Controls and Legend">
+      <!-- Live Summary Counters -->
+      <section class="panel-section">
+        <h2>Study Area Overview</h2>
+        <p class="data-notice">Course map of selected susceptibility areas and past evacuation sites. Confirm current shelter activation and follow Palo MDRRMO advisories during an emergency.</p>
+        <div class="stats-grid" aria-live="polite">
+          <div class="stat-card">
+            <span class="stat-value" id="stat-total">0</span>
+            <span class="stat-label">Total Sites</span>
+          </div>
+          <div class="stat-card stat-high">
+            <span class="stat-value" id="stat-high">0</span>
+            <span class="stat-label">High Risk</span>
+          </div>
+          <div class="stat-card stat-mod">
+            <span class="stat-value" id="stat-mod">0</span>
+            <span class="stat-label">Moderate</span>
+          </div>
+          <div class="stat-card stat-safe">
+            <span class="stat-value" id="stat-safe">0</span>
+            <span class="stat-label">Evac Centers</span>
+          </div>
+        </div>
+        <div id="nearest-banner" class="nearest-banner" hidden role="status"></div>
+      </section>
+
+      <!-- Search & Filter Controls -->
+      <section class="panel-section">
+        <h2>Search &amp; Filter</h2>
+        <label class="sr-only" for="search-input">Search locations</label>
+        <input
+          id="search-input"
+          type="search"
+          class="search-input"
+          placeholder="Search barangay, hazard, or shelter..."
+          autocomplete="off"
+        />
+
+        <div class="filter-group">
+          <span class="filter-title">Feature Type</span>
+          <div class="chip-row" id="type-filters">
+            <button type="button" class="chip active" data-type="all">All</button>
+            <button type="button" class="chip" data-type="Flood">Flood</button>
+            <button type="button" class="chip" data-type="Landslide">Landslide</button>
+            <button type="button" class="chip" data-type="Evacuation Center">Evac Center</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-title">Risk Level</span>
+          <div class="chip-row" id="risk-filters">
+            <button type="button" class="chip active" data-risk="all">All</button>
+            <button type="button" class="chip" data-risk="High">High</button>
+            <button type="button" class="chip" data-risk="Moderate">Moderate</button>
+            <button type="button" class="chip" data-risk="Low">Low</button>
+            <button type="button" class="chip" data-risk="Safe">Evacuation Sites</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Legend -->
+      <section class="panel-section">
+        <h2>Map Legend</h2>
+        <ul class="legend-list">
+          <li><span class="swatch high"></span> High Risk (Flood / Landslide)</li>
+          <li><span class="swatch moderate"></span> Moderate Risk (Flood / Landslide)</li>
+          <li><span class="swatch low"></span> Low Risk (Flood / Landslide)</li>
+          <li><span class="swatch safe"></span> Reported Evacuation Site</li>
+          <li><span class="swatch ref"></span> Palo Municipal Hall</li>
+          <li><span class="line-sample"></span> Landslide outline</li>
+        </ul>
+      </section>
+      <section class="panel-section">
+        <h2>Nearest Evacuation Site per Barangay</h2>
+        <p class="data-notice">Straight-line distance from each barangay's geometric center, not road distance. Click a row to see it on the map.</p>
+        <ul id="barangay-list" class="location-list"><li class="empty-state">Loading barangays…</li></ul>
+      </section>
+
+      <!-- Interactive Location Directory -->
+      <section class="panel-section">
+        <h2>Locations (<span id="visible-count">0</span>)</h2>
+        <ul id="location-list" class="location-list"></ul>
+      </section>
+
+    </aside>
+  </main>
+
+  <!-- Semantic Footer -->
+  <footer class="app-footer">
+    <span><a href="./data/hazard.csv" download>CSV</a> · <a href="./data/hazard.geojson" download>GeoJSON</a> · <a href="https://services1.arcgis.com/RTK5Unh1Z71JKIiR/ArcGIS/rest/services/Leyte_Initial_Hazard_Mapping/FeatureServer">NOAH layers</a> · <a href="https://old.dswd.gov.ph/dswd-in-tacloban-monitoring-status-of-evacuees-from-flashfloods-in-region-8/">DSWD report</a></span>
+    <span id="cursor-coords">WGS 84 · 11.1660° N, 124.9830° E</span>
+    <span>Built with Leaflet.js</span>
+  </footer>
+
+</body>
+</html>
